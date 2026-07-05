@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "domain": "tofu.bifrost",
+  "title": "tofu-bifrost — Bifrost LLM-gateway provider",
+  "description": "Native OpenTofu/Terraform provider for the Bifrost LLM gateway: install/version + systemd service over SSH, and gateway config (backend providers, model routes, virtual keys, gateway-wide settings) over Bifrost's HTTP /api. Realizes the netbox-ai model catalog + gateway routing at the tofu/ consumer layer.",
+  "hierarchy": { "parent": null, "children": [] },
+  "phases": [
+    {
+      "number": 1,
+      "title": "Transport + provider layer",
+      "exit_criteria": "gofmt/vet/build/test all green; every resource CRUD + ImportState implemented and unit-tested through an injected HTTP/SSH seam.",
+      "items": [
+        { "number": "1.1", "feature": "HTTP + SSH transports", "description": "internal/bifrost: framework-free HTTP client (injected Doer) + os/exec SSH client (injected Executor, key/cert only) + pure body/unit/version/id builders.", "done": true },
+        { "number": "1.2", "feature": "provider.go + Configure", "description": "providerModel (HTTP host/port + token, SSH host/user/key, bind-host default); Configure builds both transport clients; New(version) factory; Resources() registers the five resources.", "done": true },
+        { "number": "1.3", "feature": "bifrost_package", "description": "apt install/version + systemd unit over SSH; port rendered as the -port flag (BIFROST_PORT ignored); full restart to load a new binary; import to 0-diff (installed_version + service_active).", "done": true },
+        { "number": "1.4", "feature": "bifrost_config", "description": "gateway-wide settings over HTTP PUT /config, manage-declared-only (projectGatewayConfig keeps a declared subset at 0-diff).", "done": true },
+        { "number": "1.5", "feature": "bifrost_provider", "description": "backend upstream (name/type/base_url/weight) over /providers; write-only api_key via POST /providers/<name>/keys, never in state; import to 0-diff.", "done": true },
+        { "number": "1.6", "feature": "bifrost_model_route", "description": "public alias -> target provider/model + params over /routes; id <provider>/<alias>; import to 0-diff.", "done": true },
+        { "number": "1.7", "feature": "bifrost_virtual_key", "description": "client-facing key over /governance/virtual-keys; opaque value returned once and never re-read into state; governance metadata to 0-diff.", "done": true },
+        { "number": "1.8", "feature": "Failing transport test fixed", "description": "TestAptInstallCmd: the unpinned-install assertion matched the DEBIAN_FRONTEND= env prefix; narrowed to the version-pin form (bifrost=) so the intent (no pin) holds without a false positive.", "done": true }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Live-gateway verification (owed)",
+      "exit_criteria": "The /api route shapes and request/response bodies are confirmed against a live bifrost-http build, and every resource imports a live lab gateway to a 0-diff plan.",
+      "items": [
+        { "number": "2.1", "feature": "Confirm config/routes/virtual-key routes", "description": "Verify the config (/config), routes (/routes), and governance (/governance/virtual-keys) paths + bodies against a live bifrost-http build; correct endpoints.go (one place) and the parsers if the shapes differ. The providers collection + POST /providers/<name>/keys are already anchored to the ansible integration.", "done": false },
+        { "number": "2.2", "feature": "Import-to-0-diff drill on a lab gateway", "description": "Onboard a lab Bifrost by importing each resource, then plan to confirm no changes — through the sanctioned pipeline only (prod-netbox -> prod-semaphore); never a hand apply.", "done": false },
+        { "number": "2.3", "feature": "netbox-ai consumer module", "description": "The tofu/ consumer that maps netbox-ai objects (ServiceInstance backends, GatewayRoute/GatewayRouteTarget, InstanceOpenBaoPath keys) onto these resources. Lives in the consumer repo, not here.", "done": false }
+      ]
+    }
+  ]
+}
